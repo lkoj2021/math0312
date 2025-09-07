@@ -1,0 +1,1126 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互動式學習小幫手 | 1-2 比例線段</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" xintegrity="sha384-n8MVd4RsNIU0KOVEMeaMhDDkX3QCSP8xsy5MGXXYDAQ51P9NIx6TPJGtUD/fl1p" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" xintegrity="sha384-XjKyOOlGwcjNTAIQHIpgOno0Hl1YQqzYCEHPNKAQjT3mgVzAkRNEXX5jAPKmPnRk" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js" xintegrity="sha384-+VBxd3r6XgURycqtZ117nYw44OOcIax56Z4dCRWbxyPt0Koah1uHoK0o4+/RRE05" crossorigin="anonymous"></script>
+    <!-- Chosen Palette: Educational Calm (bg-slate-100, text-slate-800, accent-sky-500) -->
+    <!-- Application Structure Plan: A tabbed interface representing the 4-day lesson plan for "Proportional Segments". Each tab contains interactive elements tailored to that day's core concept, following the user's specified structure: Objectives, Motivation (with 3 interactive parts), Activities with differentiated practice groups, and a 5-question Quiz. The central feature is a dynamic Canvas diagram powered by JSON data. This structure is chosen to provide a hands-on, visual exploration of abstract geometric rules, making it highly effective for students who benefit from concrete examples. -->
+    <!-- Visualization & Content Choices: 1. (Report Info: Proportional Segments) -> Goal: Visualize Ratios -> Viz: Interactive Geometric Diagram (Canvas) -> Interaction: User inputs segment lengths; a JS function parses this into a JSON structure and redraws the triangle on the canvas. 2. (Report Info: Differentiated Practice) -> Goal: Skill Reinforcement -> Viz: Tabbed fill-in-the-blank problems with instant feedback. -> Justification: Allows students of different levels to practice at their own pace. 3. (Report Info: Practice Problems) -> Goal: Assessment -> Viz: 5-question multiple-choice quiz with navigation and dynamically generated diagrams for each question -> Interaction: Instant feedback on answers with a "Math Translation". -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { font-family: 'Noto Sans TC', sans-serif; }
+        .tab-btn.active {
+            border-color: #0ea5e9;
+            background-color: #f0f9ff;
+            color: #0ea5e9;
+            font-weight: 600;
+        }
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            height: auto;
+            aspect-ratio: 1 / 1;
+            margin: auto;
+            background-color: #f8fafc;
+            border-radius: 0.5rem;
+            border: 1px solid #e2e8f0;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .translation-box {
+            transition: opacity 0.3s ease-in-out;
+        }
+        .mind-map {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .mind-map-center {
+            background-color: #0284c7;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 9999px;
+            z-index: 10;
+        }
+        .mind-map-node {
+            position: absolute;
+            background-color: #e0f2fe;
+            color: #0c4a6e;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 2px solid #7dd3fc;
+            text-align: center;
+            width: 120px;
+        }
+        .mind-map-line {
+            position: absolute;
+            background-color: #7dd3fc;
+            z-index: 1;
+        }
+         .level-tab {
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease-in-out;
+        }
+        .level-tab.active {
+            color: #0ea5e9;
+            border-color: #0ea5e9;
+            font-weight: 600;
+        }
+        .fill-in-input {
+            width: 70px;
+            text-align: center;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.25rem;
+            padding: 2px 4px;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <header class="bg-white shadow-sm sticky top-0 z-20">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center">
+            <h1 class="text-2xl md:text-3xl font-bold text-slate-900">互動式學習小幫手</h1>
+            <h2 class="text-xl md:text-2xl font-semibold text-slate-700 mt-1">1-2 比例線段(三上)</h2>
+            <p class="text-slate-600 mt-1">一個將抽象數學變好玩、變簡單的工具</p>
+             <p class="text-xs text-slate-500 mt-2">設計者：lkoj / 版本：v1.0 / 日期：20250907</p>
+            <div class="mt-1 flex justify-center">
+                <nobr><table border="0" cellspacing="0" cellpadding="0" class="mx-auto"><tbody><tr><td><a href="https://www.stylemap.co.jp/counter/taiwan/"><img src="https://www.f-counter.net/ani1/66/1757230723/" alt="網站計數器" border="0" style="margin:0px; padding:0px; border:0px; vertical-align:bottom"></a></td>
+                <td><a href="https://www.stylemap.co.jp/counter/taiwan/"><img src="https://www.f-counter.net/ani2/66/1757230723/" alt="網站計數器" border="0" style="margin:0px; padding:0px; border:0px; vertical-align:bottom"></a></td></tr></tbody></table></nobr>
+            </div>
+            <h3 id="lesson-title" class="text-lg md:text-xl font-bold text-sky-600 mt-2 h-8"></h3>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="bg-white p-4 sm:p-6 rounded-lg shadow-md">
+            <div class="border-b border-slate-200 mb-6">
+                <nav class="-mb-px flex flex-wrap justify-center" aria-label="Tabs">
+                    <button class="tab-btn active w-1/2 sm:w-auto text-center border-b-2 font-medium text-sm py-3 px-4" data-tab="day1" data-title="第一節：公平的切蛋糕！">第一節：公平的切蛋糕！</button>
+                    <button class="tab-btn w-1/2 sm:w-auto text-center text-slate-500 hover:text-slate-700 hover:border-slate-300 border-b-2 font-medium text-sm py-3 px-4" data-tab="day2" data-title="第二節：影子的魔術">第二節：影子的魔術</button>
+                    <button class="tab-btn w-1/2 sm:w-auto text-center text-slate-500 hover:text-slate-700 hover:border-slate-300 border-b-2 font-medium text-sm py-3 px-4" data-tab="day3" data-title="第三節：中點的秘密力量">第三節：中點的秘密力量</button>
+                    <button class="tab-btn w-1/2 sm:w-auto text-center text-slate-500 hover:text-slate-700 hover:border-slate-300 border-b-2 font-medium text-sm py-3 px-4" data-tab="day4" data-title="第四節：綜合應用挑戰">第四節：綜合應用挑戰</button>
+                </nav>
+            </div>
+
+            <div id="tab-content-container">
+                <!-- Day 1 Content -->
+                <div id="day1" class="tab-content space-y-8">
+                    <section class="max-w-4xl mx-auto">
+                        <h2 class="text-2xl font-bold text-sky-700 text-center mb-4">第一節：公平的切蛋糕！—— 比例線段初體驗</h2>
+                        <div class="bg-sky-50 p-6 rounded-lg border border-sky-200 space-y-6">
+                            <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">⭐ 核心目標</h3>
+                                <ul class="list-disc list-inside text-slate-700 space-y-1">
+                                    <li>能透過操作，理解「等高的三角形，面積比等於底邊比」。</li>
+                                    <li>在 $\overline{DE} \parallel \overline{BC}$ 的條件下，能理解並計算 $\overline{AD}:\overline{DB} = \overline{AE}:\overline{EC}$ 的基本題型。</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">💡 引起動機</h3>
+                                <div class="space-y-4">
+                                    <div class="p-4 bg-white rounded-lg border">
+                                        <b>1. 生活實例 (切蛋糕):</b>
+                                        <div class="grid md:grid-cols-2 gap-4 items-center mt-2">
+                                            <div>
+                                                <p>如何公平的切蛋糕，讓哥哥的份量是弟弟的2倍？關鍵就在於切點的位置！試著調整「切點位置」，看看兩塊蛋糕底邊的比例！</p>
+                                                <label for="d1-cake-slider" class="font-medium mt-2 block">調整切點位置 (從左到右)</label>
+                                                <input type="range" id="d1-cake-slider" min="10" max="90" value="33" class="w-full mt-1">
+                                                <p id="d1-cake-ratio" class="text-center font-semibold text-lg mt-2"></p>
+                                            </div>
+                                            <div id="d1-cake-canvas-container" class="canvas-container aspect-[4/3]"></div>
+                                        </div>
+                                    </div>
+                                    <div class="p-4 bg-white rounded-lg border">
+                                        <b>2. 圖表說明 (黏土操作):</b>
+                                        <div class="flex items-center justify-center gap-4 mt-2 flex-wrap">
+                                            <div class="text-center">
+                                                <div class="w-40 h-32 bg-yellow-200" style="clip-path: polygon(50% 0%, 0% 100%, 100% 100%);">
+                                                    <div class="h-full border-r-2 border-dashed border-red-500" style="width: 33.3%;"></div>
+                                                </div>
+                                                <p>高相同，底邊 $1:2$</p>
+                                            </div>
+                                            <div class="text-4xl font-bold text-sky-600">→</div>
+                                            <div class="text-center">
+                                                <div class="w-40 h-32 bg-yellow-200 relative" style="clip-path: polygon(50% 0%, 0% 100%, 100% 100%);">
+                                                     <div class="absolute top-0 left-0 w-1/3 h-full bg-yellow-300" style="clip-path: polygon(100% 0, 0 100%, 100% 100%)"></div>
+                                                </div>
+                                                <p>面積也是 $1:2$</p>
+                                            </div>
+                                        </div>
+                                         <p class="text-center font-bold text-amber-800 bg-amber-100 p-2 mt-2 rounded">口訣：「高相同，看底下；底越大，塊越大！」</p>
+                                    </div>
+                                    <div class="p-4 bg-white rounded-lg border grid md:grid-cols-2 gap-4 items-center">
+                                        <div><b>3. 備課用書範例 (P.22 三角形田地):</b> $\overline{AB}=8$ 公尺，D為出水口。試著拖動滑桿改變D點位置，看看兩塊田地面積比例的變化！
+                                         <div class="mt-2">
+                                            <label for="d1-field-slider" class="font-medium">改變D點位置 ($\overline{AD}$ 長度)</label>
+                                            <input type="range" id="d1-field-slider" min="1" max="7" value="3" step="1" class="w-full mt-1">
+                                            <p class="text-center font-semibold text-lg mt-2">$\triangle ADC$ : $\triangle DBC$ = <span id="d1-ad-ratio-val" class="text-blue-600">3</span> : <span id="d1-db-ratio-val" class="text-blue-600">5</span></p>
+                                        </div>
+                                        </div>
+                                        <div id="d1-field-canvas-container" class="canvas-container aspect-square"></div>
+                                    </div>
+                                </div>
+                            </div>
+                             <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">🏃 教學活動</h3>
+                                <div class="space-y-4">
+                                     <div class="p-4 bg-white rounded-lg border">
+                                        <p class="mb-2"><b>1. 圖示說明:</b> 透過圖示理解文字，加深印象。</p>
+                                        <div class="flex flex-wrap justify-around items-center gap-4">
+                                            <div class="text-center p-2 rounded-lg bg-slate-100">
+                                                <p class="text-3xl">📏 || ✂️</p>
+                                                <p><b>吸管剪剪看:</b> 平行剪下，比例相同</p>
+                                            </div>
+                                            <div class="text-center p-2 rounded-lg bg-slate-100">
+                                                 <p class="text-3xl">📏</p>
+                                                 <p class="text-3xl -mt-5 ml-4">📏</p>
+                                                <p><b>疊疊樂尺:</b> 刻度對齊，比例不變</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="p-4 bg-white rounded-lg border">
+                                        <p class="mb-4"><b>2. 格點紙上看比例 (互動操作):</b> 當 $\overline{DE} \parallel \overline{BC}$ 時，$\overline{AD}:\overline{DB} = \overline{AE}:\overline{EC}$。試著調整下面的數值，看看圖形和計算結果的變化！</p>
+                                         <div class="grid md:grid-cols-2 gap-8 items-center">
+                                            <div class="space-y-3">
+                                                 <div><label for="d1-ad" class="font-medium">線段 $\overline{AD}$ 長度</label><input type="number" id="d1-ad" value="6" class="w-full mt-1 p-1 border border-slate-300 rounded-md"></div>
+                                                <div><label for="d1-db" class="font-medium">線段 $\overline{DB}$ 長度</label><input type="number" id="d1-db" value="9" class="w-full mt-1 p-1 border border-slate-300 rounded-md"></div>
+                                                 <div><label for="d1-ae" class="font-medium">線段 $\overline{AE}$ 長度</label><input type="number" id="d1-ae" value="4" class="w-full mt-1 p-1 border border-slate-300 rounded-md"></div>
+                                            </div>
+                                            <div>
+                                                <div class="canvas-container"><canvas class="interactive-canvas" id="d1-canvas"></canvas></div>
+                                                <div class="p-2 mt-2 bg-white rounded-lg border border-sky-300 text-center">
+                                                    <p class="text-lg font-semibold">計算出的 $\overline{EC}$ 長度為：<span id="d1-ec-result" class="text-xl font-bold text-red-500">6</span></p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="p-4 bg-white rounded-lg border interactive-activity-container">
+                                        <h4 class="text-lg font-bold text-sky-800 mb-2 text-center">分組練習</h4>
+                                        <div class="flex border-b justify-center">
+                                            <button class="level-tab active" data-level="d1-level1">基礎穩固組</button>
+                                            <button class="level-tab" data-level="d1-level2">實力挑戰組</button>
+                                            <button class="level-tab" data-level="d1-level3">精熟深究組</button>
+                                        </div>
+                                        <div class="mt-4">
+                                            <div id="d1-level1" class="level-content space-y-4">
+                                                 <div class="diff-quiz" data-translation="<p><b>數學翻譯：</b></p><p>$\overline{AD} : \overline{DB} = \overline{AE} : \overline{EC}$</p><p>$2 : 3 = 4 : \overline{EC}$</p><p>$2 \cdot \overline{EC} = 12 \Rightarrow \overline{EC} = 6$</p>">
+                                                    <p class="font-medium">1. 若 $\overline{AD}=2, \overline{DB}=3, \overline{AE}=4$，則 $\overline{EC}=?$</p>
+                                                    <div class="flex items-center space-x-2 mt-1"><input class="fill-in-input" data-answer="6"><button class="check-fill-in-btn bg-blue-500 text-white px-3 py-1 text-sm rounded">檢查</button><span class="fill-in-feedback text-xl"></span></div>
+                                                    <div class="translation-box hidden mt-2 p-2 rounded"></div>
+                                                </div>
+                                            </div>
+                                            <div id="d1-level2" class="level-content hidden space-y-4">
+                                                <div class="diff-quiz" data-translation="<p><b>數學翻譯：</b></p><p>$\overline{AD} : \overline{DB} = \overline{AE} : \overline{EC}$</p><p>$x : 4 = 6 : 8$</p><p>$8x = 24 \Rightarrow x = 3$</p>">
+                                                    <p class="font-medium">1. 若 $\overline{AD}=x, \overline{DB}=4, \overline{AE}=6, \overline{EC}=8$，則 $x=?$</p>
+                                                    <div class="flex items-center space-x-2 mt-1"><input class="fill-in-input" data-answer="3"><button class="check-fill-in-btn bg-blue-500 text-white px-3 py-1 text-sm rounded">檢查</button><span class="fill-in-feedback text-xl"></span></div>
+                                                    <div class="translation-box hidden mt-2 p-2 rounded"></div>
+                                                </div>
+                                            </div>
+                                            <div id="d1-level3" class="level-content hidden space-y-4">
+                                                 <div class="diff-quiz" data-translation="<p><b>數學翻譯：</b></p><p>$\overline{DB} = \overline{AB} - \overline{AD} = 10 - 4 = 6$</p><p>$\overline{AD} : \overline{DB} = \overline{AE} : \overline{EC}$</p><p>$4 : 6 = 8 : \overline{EC}$</p><p>$4 \cdot \overline{EC} = 48 \Rightarrow \overline{EC} = 12$</p>">
+                                                    <p class="font-medium">1. 若 $\overline{AB}=10, \overline{AD}=4, \overline{AE}=8$，則 $\overline{EC}=?$</p>
+                                                    <div class="flex items-center space-x-2 mt-1"><input class="fill-in-input" data-answer="12"><button class="check-fill-in-btn bg-blue-500 text-white px-3 py-1 text-sm rounded">檢查</button><span class="fill-in-feedback text-xl"></span></div>
+                                                    <div class="translation-box hidden mt-2 p-2 rounded"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mt-4 p-4 bg-amber-100 border-l-4 border-amber-400 rounded-lg">
+                                        <p class="font-bold text-center text-amber-800">教學密語：「平行線，像鐵軌，載著比例跑對對；左邊切幾比幾，右邊跟著切幾比幾！」</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <section class="max-w-3xl mx-auto">
+                        <h3 class="font-semibold text-slate-800 text-xl text-center">✍️ 例題自我挑戰</h3>
+                         <div class="quiz-container mt-4 bg-slate-50 p-6 rounded-lg border relative">
+                            <div class="hidden">
+                                <div class="quiz-item" data-answer="B" data-translation="<p><b>數學翻譯：</b>根據平行線截比例線段性質，$\overline{AD}:\overline{DB} = \overline{AE}:\overline{EC}$。</p><p>$6 : 9 = 4 : \overline{EC}$</p><p>交叉相乘得 $6 \cdot \overline{EC} = 36$，所以 $\overline{EC} = 6$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.3,"y":0.4}},{"id":"E","label":"E","pos":{"x":0.7,"y":0.4}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","D"],"text":"6"},{"points":["D","B"],"text":"9"},{"points":["A","E"],"text":"4"}]}'>
+                                    <p class="font-medium text-lg">1. (P.25 例2) 如圖，$\overline{DE} \parallel \overline{BC}$。若 $\overline{AD}=6, \overline{DB}=9, \overline{AE}=4$，則 $\overline{EC}$ 的長度為何？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 5</p><p>(B) 6</p><p>(C) 7</p></div>
+                                </div>
+                                 <div class="quiz-item" data-answer="A" data-translation="<p><b>數學翻譯：</b>$\overline{AD}:\overline{DB} = \overline{AE}:\overline{EC}$。</p><p>$2 : 4 = \overline{AE} : 6$</p><p>$4 \cdot \overline{AE} = 12$，所以 $\overline{AE} = 3$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.333,"y":0.333}},{"id":"E","label":"E","pos":{"x":0.667,"y":0.333}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","D"],"text":"2"},{"points":["D","B"],"text":"4"},{"points":["E","C"],"text":"6"}]}'>
+                                    <p class="font-medium text-lg">2. 如圖，$\overline{DE} \parallel \overline{BC}$。若 $\overline{AD}=2, \overline{DB}=4, \overline{EC}=6$，則 $\overline{AE}$ 的長度為何？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 3</p><p>(B) 4</p><p>(C) 5</p></div>
+                                </div>
+                                 <div class="quiz-item" data-answer="B" data-translation="<p><b>數學翻譯：</b>$\overline{AD}:\overline{DB} = \overline{AE}:\overline{EC}$。</p><p>$6 : 6 = \overline{AE} : \overline{EC}$，表示 $\overline{AE} = \overline{EC}$。</p><p>因為 $\overline{AC} = 18$，所以 $\overline{AE} = 18 \div 2 = 9$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.25,"y":0.5}},{"id":"E","label":"E","pos":{"x":0.75,"y":0.5}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","D"],"text":"6"},{"points":["D","B"],"text":"6"},{"points":["A","C"],"text":"18"}]}'>
+                                    <p class="font-medium text-lg">3. (P.25 隨堂改編) 如圖，$\overline{DE} \parallel \overline{BC}$。若 $\overline{AD}=6, \overline{DB}=6, \overline{AC}=18$，則 $\overline{AE}$ 的長度為何？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 6</p><p>(B) 9</p><p>(C) 12</p></div>
+                                </div>
+                                <div class="quiz-item" data-answer="C" data-translation="<p><b>數學翻譯：</b>$\overline{DB} = \overline{AB} - \overline{AD} = 10 - 4 = 6$。</p><p>$\overline{AD}:\overline{DB} = \overline{AE}:\overline{EC} \Rightarrow 4:6 = 6:\overline{EC}$。</p><p>$4 \cdot \overline{EC} = 36$，所以 $\overline{EC} = 9$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.3,"y":0.4}},{"id":"E","label":"E","pos":{"x":0.7,"y":0.4}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","B"],"text":"10"},{"points":["A","D"],"text":"4"},{"points":["A","E"],"text":"6"}]}'>
+                                    <p class="font-medium text-lg">4. 如圖，$\overline{DE} \parallel \overline{BC}$。若 $\overline{AB}=10, \overline{AD}=4, \overline{AE}=6$，則 $\overline{EC}$ 的長度為何？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 7</p><p>(B) 8</p><p>(C) 9</p></div>
+                                </div>
+                                 <div class="quiz-item" data-answer="C" data-translation="<p><b>數學翻譯：</b>竹筷是$\triangle ABC$的兩邊，牙籤是$\overline{DE}$。因為平行，所以比例相同。</p><p>$\overline{AD}:\overline{DB} = \overline{AE}:\overline{EC} \Rightarrow 4:8 = 5:\overline{EC}$。</p><p>$4 \cdot \overline{EC} = 40$，所以 $\overline{EC} = 10$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.333,"y":0.333}},{"id":"E","label":"E","pos":{"x":0.667,"y":0.333}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","D"],"text":"4"},{"points":["D","B"],"text":"8"},{"points":["A","E"],"text":"5"}]}'>
+                                    <p class="font-medium text-lg">5. 生活題：小明用兩根竹筷與一根牙籤做了一個三角形，他發現牙籤與桌緣平行。如果竹筷被牙籤分成4公分、8公分，另一根竹筷的一段是5公分，那剩下的一段是幾公分？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 8</p><p>(B) 9</p><p>(C) 10</p></div>
+                                </div>
+                            </div>
+                            <div class="quiz-active-area"></div>
+                            <div class="mt-6 flex items-center justify-between">
+                                <button class="quiz-prev-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 px-4 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">上一題</button>
+                                <div class="quiz-counter text-sm font-medium text-slate-600"></div>
+                                <button class="quiz-next-btn bg-sky-500 hover:bg-sky-600 text-white font-bold py-2 px-4 rounded-lg">下一題</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <!-- Day 2 Content -->
+                <div id="day2" class="tab-content hidden space-y-8">
+                    <section class="max-w-4xl mx-auto">
+                         <h2 class="text-2xl font-bold text-sky-700 text-center mb-2">第二節：影子的魔術！—— 整體與部分的比例</h2>
+                         <div class="bg-sky-50 p-6 rounded-lg border border-sky-200 space-y-6">
+                            <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">⭐ 核心目標</h3>
+                                <ul class="list-disc list-inside text-slate-700 space-y-1">
+                                    <li>在 $\overline{DE} \parallel \overline{BC}$ 的條件下，能理解並計算 $\overline{AD}:\overline{AB} = \overline{AE}:\overline{AC}$ 的題型。</li>
+                                    <li>在 $\overline{DE} \parallel \overline{BC}$ の條件下，能理解並計算 $\overline{DE}:\overline{BC} = \overline{AD}:\overline{AB}$ の題型。</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">💡 引起動機</h3>
+                                <div class="space-y-4">
+                                    <div class="p-4 bg-white rounded-lg border">
+                                       <b>1. 生活實例 (手影遊戲):</b>
+                                       <div class="flex flex-col items-center mt-2">
+                                           <div class="flex items-center gap-4">
+                                               <span class="text-4xl">🔦</span>
+                                               <div id="d2-hand" class="text-4xl transition-transform duration-300">✋</div>
+                                               <div class="w-40 h-40 bg-gray-300 flex items-center justify-center rounded">
+                                                   <div id="d2-shadow" class="text-6xl transition-transform duration-300">✋</div>
+                                               </div>
+                                           </div>
+                                           <input id="d2-shadow-slider" type="range" min="50" max="150" value="100" class="w-full max-w-xs mt-2">
+                                           <p class="text-sm">調整手與光源的距離，看看影子的變化！</p>
+                                       </div>
+                                    </div>
+                                    <div class="p-4 bg-white rounded-lg border">
+                                        <b>2. 圖表說明 (俄羅斯娃娃):</b>
+                                        <div class="flex justify-center items-center h-32 gap-4">
+                                            <div class="w-20 h-20 rounded-full bg-red-300 flex items-center justify-center">
+                                                <div class="w-12 h-12 rounded-full bg-red-400 flex items-center justify-center">
+                                                     <div class="w-6 h-6 rounded-full bg-red-500"></div>
+                                                </div>
+                                            </div>
+                                            <p class="text-lg">$\triangle ADE$ 就像小娃娃，<br>$\triangle ABC$ 就像大娃娃。<br><b>小的比全部，等於小的比全部！</b></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">🏃 教學活動</h3>
+                                 <div class="space-y-4">
+                                     <div class="p-4 bg-white rounded-lg border"><b>1. 疊疊樂尺:</b> 兩把不同長度的尺對齊，你會發現短尺的刻度與長尺的刻度，永遠成比例，這就是「部分:整體 = 部分:整體」的感覺。</div>
+                                     <div class="p-4 bg-white rounded-lg border">
+                                        <p class="mb-4"><b>2. 互動操作:</b> 如果要計算中間那條平行線 $\overline{DE}$ 的長度，就要用「小全比」！$\overline{AD} : \overline{AB} = \overline{DE} : \overline{BC}$</p>
+                                         <div class="grid md:grid-cols-2 gap-8 items-center">
+                                            <div class="space-y-3">
+                                                 <div><label for="d2-ad" class="font-medium">線段 $\overline{AD}$ 長度 (小邊)</label><input type="number" id="d2-ad" value="6" class="w-full mt-1 p-1 border border-slate-300 rounded-md"></div>
+                                                <div><label for="d2-db" class="font-medium">線段 $\overline{DB}$ 長度</label><input type="number" id="d2-db" value="4" class="w-full mt-1 p-1 border border-slate-300 rounded-md"></div>
+                                                 <div><label for="d2-bc" class="font-medium">底邊 $\overline{BC}$ 長度 (大底)</label><input type="number" id="d2-bc" value="15" class="w-full mt-1 p-1 border border-slate-300 rounded-md"></div>
+                                            </div>
+                                            <div>
+                                                <div class="canvas-container"><canvas class="interactive-canvas" id="d2-canvas"></canvas></div>
+                                                <div class="p-2 mt-2 bg-white rounded-lg border border-sky-300 text-center">
+                                                    <p class="text-lg font-semibold">計算出的 $\overline{DE}$ 長度為：<span id="d2-de-result" class="text-xl font-bold text-red-500">9</span></p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                     </div>
+                                    <div class="mt-4 p-4 bg-amber-100 border-l-4 border-amber-400 rounded-lg">
+                                        <p class="font-bold text-center text-amber-800">教學密語：「要求中間鐵軌($\overline{DE}$)長，要用『小全』(小邊:全邊)來幫忙！」</p>
+                                    </div>
+                                </div>
+                            </div>
+                         </div>
+                    </section>
+                    <section class="max-w-3xl mx-auto">
+                        <h3 class="font-semibold text-slate-800 text-xl text-center">✍️ 例題自我挑戰</h3>
+                         <div class="quiz-container mt-4 bg-slate-50 p-6 rounded-lg border relative">
+                             <div class="hidden">
+                                <div class="quiz-item" data-answer="B" data-translation="<p><b>數學翻譯：</b>$\overline{AD}:\overline{AB} = \overline{DE}:\overline{BC}$。</p><p>$6 : 10 = 3 : \overline{BC}$。</p><p>$6 \cdot \overline{BC} = 30$，所以 $\overline{BC} = 5$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.2,"y":0.6}},{"id":"E","label":"E","pos":{"x":0.8,"y":0.6}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","D"],"text":"6"},{"points":["A","B"],"text":"10"},{"points":["D","E"],"text":"3"}]}'>
+                                    <p class="font-medium text-lg">1. 如圖，$\overline{DE} \parallel \overline{BC}$，$\overline{AD}=6$，$\overline{AB}=10$，$\overline{DE}=3$，那 $\overline{BC}$ 是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 4</p><p>(B) 5</p><p>(C) 6</p></div>
+                                </div>
+                                <div class="quiz-item" data-answer="B" data-translation="<p><b>數學翻譯：</b>注意陷阱！要用 `小全比`。</p><p>$\overline{AD}=6, \overline{AB} = \overline{AD}+\overline{DB} = 6+4=10$。</p><p>$\overline{AD}:\overline{AB} = \overline{DE}:\overline{BC} \Rightarrow 6:10 = \overline{DE}:5$。</p><p>$10 \cdot \overline{DE} = 30$，所以 $\overline{DE}=3$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.2,"y":0.6}},{"id":"E","label":"E","pos":{"x":0.8,"y":0.6}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","D"],"text":"6"},{"points":["D","B"],"text":"4"},{"points":["B","C"],"text":"5"}]}'>
+                                    <p class="font-medium text-lg">2. (P.27 例3) 如圖，$\overline{DE} \parallel \overline{BC}$，$\overline{AD}=6$，$\overline{DB}=4$，$\overline{BC}=5$，那 $\overline{DE}$ 是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 2</p><p>(B) 3</p><p>(C) 4</p></div>
+                                </div>
+                                <div class="quiz-item" data-answer="C" data-translation="<p><b>數學翻譯：</b>$\overline{AD}:\overline{DF}:\overline{FB} = 1:2:3$。</p><p>線段被平行線所截的比例會相等: $\overline{AE}:\overline{EG}:\overline{GC} = 1:2:3$。全部是 $1+2+3=6$ 份。</p><p>$\overline{EG}$ 佔了 2 份，所以長度是 $\overline{AC} \cdot \frac{2}{6} = 15 \cdot \frac{1}{3} = 5$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.417,"y":0.167},"labelOffset":{"x":-25,"y":-5}},{"id":"E","label":"E","pos":{"x":0.583,"y":0.167},"labelOffset":{"x":15,"y":-15}},{"id":"F","label":"F","pos":{"x":0.25,"y":0.5},"labelOffset":{"x":-25,"y":0}},{"id":"G","label":"G","pos":{"x":0.75,"y":0.5},"labelOffset":{"x":15,"y":-10}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]},{"points":["F","G"]}],"labels":[{"points":["A","C"],"text":"AC=15","labelOffset":{"y":-10}}]}'>
+                                    <p class="font-medium text-lg">3. (P.27 隨堂練習) 如圖，若 $\overline{AD}:\overline{DF}:\overline{FB} = 1:2:3$，$\overline{AC}=15$，則 $\overline{EG}$ 是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 4</p><p>(B) 6</p><p>(C) 5</p></div>
+                                </div>
+                                <div class="quiz-item" data-answer="B" data-translation="<p><b>數學翻譯：</b>$\overline{AE}=4, \overline{EC}=6 \Rightarrow \overline{AC}=10$。</p><p>$\overline{AE}:\overline{AC} = \overline{DE}:\overline{BC} \Rightarrow 4:10 = 5:\overline{BC}$。</p><p>$4 \cdot \overline{BC} = 50$，所以 $\overline{BC} = 12.5$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.3,"y":0.4}},{"id":"E","label":"E","pos":{"x":0.7,"y":0.4}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","E"],"text":"4"},{"points":["E","C"],"text":"6"},{"points":["D","E"],"text":"5"}]}'>
+                                    <p class="font-medium text-lg">4. 如圖，$\overline{DE} \parallel \overline{BC}$，$\overline{AE}=4$，$\overline{EC}=6$，$\overline{DE}=5$，那 $\overline{BC}$ 是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 10</p><p>(B) 12.5</p><p>(C) 15</p></div>
+                                </div>
+                                <div class="quiz-item" data-answer="A" data-translation="<p><b>數學翻譯：</b>這是一個相似三角形的應用。</p><p>令金字塔高為 $h$。 $h : (\text{金字塔影長}) = (\text{阿明身高}) : (\text{阿明影長})$。</p><p>$h : 290 = 1.5 : 3$。</p><p>$3h = 290 \cdot 1.5 = 435$，所以 $h = 145$ 公尺。</p>" data-diagram='{"points":[{"id":"A","label":"金字塔頂","pos":{"x":0.1,"y":0.1},"labelOffset":{"x":-40,"y":-5}},{"id":"B","label":"底","pos":{"x":0.1,"y":0.9}},{"id":"C","label":"影頂","pos":{"x":0.9,"y":0.9},"labelOffset":{"x":5,"y":15}},{"id":"D","label":"阿明頂","pos":{"x":0.8,"y":0.85},"labelOffset":{"x":-35,"y":-15}},{"id":"E","label":"阿明底","pos":{"x":0.8,"y":0.9}}],"lines":[{"points":["A","B"]},{"points":["B","C"]},{"points":["A","C"]},{"points":["D","E"]}],"labels":[{"points":["B","C"],"text":"290m"},{"points":["E","C"],"text":"3m", "labelOffset":{"y":10}},{"points":["D","E"],"text":"1.5m", "labelOffset":{"x":-20}}]}'>
+                                    <p class="font-medium text-lg">5. 生活題：身高1.5公尺的阿明，影子長3公尺。同時，旁邊的金字塔影子長度是290公尺，請問金字塔的高度大約是多少公尺？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 145</p><p>(B) 290</p><p>(C) 580</p></div>
+                                </div>
+                            </div>
+                             <div class="quiz-active-area"></div>
+                             <div class="mt-6 flex items-center justify-between">
+                                <button class="quiz-prev-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 px-4 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">上一題</button>
+                                <div class="quiz-counter text-sm font-medium text-slate-600"></div>
+                                <button class="quiz-next-btn bg-sky-500 hover:bg-sky-600 text-white font-bold py-2 px-4 rounded-lg">下一題</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                 <!-- Day 3 Content -->
+                <div id="day3" class="tab-content hidden space-y-8">
+                     <section class="max-w-4xl mx-auto">
+                         <h2 class="text-2xl font-bold text-sky-700 text-center mb-2">第三節：中點的秘密力量！—— 中點連線性質</h2>
+                         <div class="bg-sky-50 p-6 rounded-lg border border-sky-200 space-y-6">
+                             <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">⭐ 核心目標</h3>
+                                <ul class="list-disc list-inside text-slate-700 space-y-1">
+                                    <li>知道「三角形兩邊中點連線，會平行第三邊，且長度是第三邊的一半」。</li>
+                                    <li>能利用中點連線性質，進行簡單的邊長計算。</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">💡 引起動機</h3>
+                                <div class="space-y-4">
+                                     <div class="p-4 bg-white rounded-lg border"><b>1. 生活實例 (摺紙飛機):</b> 我們喜歡「對摺」來找中心線，因為這條線有最穩定的特性。
+                                        <div class="flex justify-center items-center gap-2 mt-2 text-slate-600">
+                                            <div class="w-24 h-32 bg-blue-200 border border-blue-400 p-1">Step 1</div>
+                                            <span class="font-bold text-xl">&rarr;</span>
+                                            <div class="w-24 h-32 bg-blue-200 border border-blue-400 p-1 relative" style="clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%)"><div class="absolute top-1/2 left-0 w-full h-px bg-red-500 -translate-y-1/2"></div></div>
+                                            <span class="font-bold text-xl">&rarr;</span>
+                                            <div class="w-24 h-32 bg-blue-200 border border-blue-400 p-1" style="clip-path: polygon(0 0, 100% 50%, 0 100%)"></div>
+                                        </div>
+                                    </div>
+                                    <div class="p-4 bg-white rounded-lg border"><b>2. 圖表說明 (摺疊三角形):</b> 親手把三角形的頂點A沿著兩邊的中點連線往下摺，會發現A點剛好碰到對面的底邊！
+                                        <div class="flex justify-center items-center gap-2 mt-2">
+                                            <div class="w-32 h-32 bg-green-200" style="clip-path: polygon(50% 0, 0 100%, 100% 100%);">
+                                                <div class="w-full h-1/2 border-b-2 border-dashed border-red-500"></div>
+                                            </div>
+                                             <span class="font-bold text-xl">&darr; 摺疊 &darr;</span>
+                                            <div class="w-32 h-32 bg-green-200 relative" style="clip-path: polygon(0 50%, 100% 50%, 100% 100%, 0 100%);">
+                                                <div class="absolute w-1/2 h-1/2 bg-green-300 top-0 left-1/4" style="clip-path: polygon(50% 100%, 0 0, 100% 0)"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">🏃 教學活動</h3>
+                                 <div class="space-y-4">
+                                     <div class="p-4 bg-white rounded-lg border"><b>1. 樂高蓋橋:</b> 用樂高在斜坡的中點蓋一座橋，你會發現橋的積木數量，剛好是河谷寬度的一半。</div>
+                                     <div class="p-4 bg-white rounded-lg border">
+                                         <div class="grid md:grid-cols-2 gap-8 items-center">
+                                            <div><b>2. 互動操作:</b> 當 D 和 E 是中點時，$\overline{DE} = \frac{1}{2}\overline{BC}$。調整底邊長度，看看中點連線如何變化！</div>
+                                             <div class="space-y-3">
+                                                 <div>
+                                                    <label for="d3-bc" class="font-medium">底邊 $\overline{BC}$ 長度</label>
+                                                    <input type="range" id="d3-bc" min="2" max="20" value="14" step="2" class="w-full mt-1 slider">
+                                                    <span id="d3-bc-val" class="font-bold text-sky-600">14</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                         <div class="grid md:grid-cols-2 gap-8 items-center mt-4">
+                                            <div class="canvas-container"><canvas class="interactive-canvas" id="d3-canvas"></canvas></div>
+                                            <div class="p-4 bg-white rounded-lg border border-sky-300 text-center h-full flex flex-col justify-center">
+                                                <p class="text-lg font-semibold">中點連線 $\overline{DE}$ 的長度為：</p>
+                                                <p id="d3-de-result" class="text-3xl font-bold text-red-500 mt-2">7</p>
+                                            </div>
+                                        </div>
+                                     </div>
+                                    <div class="mt-4 p-4 bg-amber-100 border-l-4 border-amber-400 rounded-lg">
+                                        <p class="font-bold text-center text-amber-800">教學密語：「看到『中點』兩個字，馬上想到『1/2』！中線長是底的一半！」</p>
+                                    </div>
+                                </div>
+                            </div>
+                         </div>
+                    </section>
+                     <section class="max-w-3xl mx-auto">
+                        <h3 class="font-semibold text-slate-800 text-xl text-center">✍️ 例題自我挑戰</h3>
+                         <div class="quiz-container mt-4 bg-slate-50 p-6 rounded-lg border relative">
+                             <div class="hidden">
+                                <div class="quiz-item" data-answer="C" data-translation="<p><b>數學翻譯：</b>D是中點，所以$\overline{BC} = 2 \cdot \overline{DE} = 2 \cdot 4 = 8$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.25,"y":0.5}},{"id":"E","label":"E","pos":{"x":0.75,"y":0.5}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","D"],"text":"4"},{"points":["D","E"],"text":"4"}]}'>
+                                    <p class="font-medium text-lg">1. (P.30 例4) $\triangle ABC$中，D、E是 $\overline{AB}$、$\overline{AC}$ の中點。若 $\overline{AD}=4$，$\overline{DE}=4$，那 $\overline{BC}$ 是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 4</p><p>(B) 6</p><p>(C) 8</p></div>
+                                </div>
+                                <div class="quiz-item" data-answer="B" data-translation="<p><b>數學翻譯：</b>D, E是中點，所以 $\overline{AD} = \frac{1}{2}\overline{AB}=3$, $\overline{AE}=\frac{1}{2}\overline{AC}=4$, $\overline{DE}=\frac{1}{2}\overline{BC}=2$。</p><p>$\triangle ADE$ 的周長 = $3+4+2=9$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.25,"y":0.5}},{"id":"E","label":"E","pos":{"x":0.75,"y":0.5}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","B"],"text":"6","labelOffset":{"x":-25,"y":0}},{"points":["A","C"],"text":"8","labelOffset":{"x":15,"y":0}},{"points":["B","C"],"text":"4"}]}'>
+                                    <p class="font-medium text-lg">2. (P.30 隨堂) $\triangle ABC$中，D、E是中點。若 $\overline{AB}=6, \overline{AC}=8, \overline{BC}=4$，那 $\triangle ADE$ 的周長是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 7</p><p>(B) 9</p><p>(C) 18</p></div>
+                                </div>
+                                 <div class="quiz-item" data-answer="C" data-translation="<p><b>數學翻譯：</b>令 $\overline{DE}=x$，則 $\overline{BC}=2x$。</p><p>$\overline{DE} + \overline{BC} = x + 2x = 3x = 12$。</p><p>解得 $x=4$，所以 $\overline{BC} = 2x = 8$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.25,"y":0.5}},{"id":"E","label":"E","pos":{"x":0.75,"y":0.5}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[]}'>
+                                    <p class="font-medium text-lg">3. $\triangle ABC$中，D、E是中點。若 $\overline{DE} + \overline{BC} = 12$，請問 $\overline{BC}$ 長度是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 4</p><p>(B) 6</p><p>(C) 8</p></div>
+                                </div>
+                                <div class="quiz-item" data-answer="A" data-translation="<p><b>數學翻譯：</b>D是$\overline{AB}$的中點且$\overline{DE} \parallel \overline{BC}$，表示E也是$\overline{AC}$的中點。</p><p>所以 $\overline{DE} = \frac{1}{2}\overline{BC} = \frac{1}{2} \cdot 15 = 7.5$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.25,"y":0.5}},{"id":"E","label":"E","pos":{"x":0.75,"y":0.5}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","C"],"text":"17"},{"points":["B","C"],"text":"15"}]}'>
+                                    <p class="font-medium text-lg">4. (P.31 隨堂) $\triangle ABC$中，D是 $\overline{AB}$ 的中點，$\overline{DE} \parallel \overline{BC}$。若 $\overline{AC}=17, \overline{BC}=15$，則 $\overline{DE}$ 是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 7.5</p><p>(B) 8.5</p><p>(C) 15</p></div>
+                                </div>
+                                <div class="quiz-item" data-answer="C" data-translation="<p><b>數學翻譯：</b>甲乙兩人走到的位置是兩邊的中點，他們之間的直線距離就是中點連線段 $\overline{DE}$。</p><p>所以公園的 $\overline{BC}$ 邊長度是 $\overline{DE}$ 的兩倍，即 $50 \cdot 2 = 100$ 公尺。</p>" data-diagram='{"points":[{"id":"A","label":"公園頂","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"甲","pos":{"x":0.25,"y":0.5}},{"id":"E","label":"乙","pos":{"x":0.75,"y":0.5}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["D","E"],"text":"50m"}]}'>
+                                    <p class="font-medium text-lg">5. 生活題：一個三角形公園，甲走到$\overline{AB}$邊的中點，乙走到$\overline{AC}$邊的中點，兩人之間的直線距離是50公尺，請問公園的$\overline{BC}$邊長度是多少公尺？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 50</p><p>(B) 75</p><p>(C) 100</p></div>
+                                </div>
+                            </div>
+                             <div class="quiz-active-area"></div>
+                             <div class="mt-6 flex items-center justify-between">
+                                <button class="quiz-prev-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 px-4 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">上一題</button>
+                                <div class="quiz-counter text-sm font-medium text-slate-600"></div>
+                                <button class="quiz-next-btn bg-sky-500 hover:bg-sky-600 text-white font-bold py-2 px-4 rounded-lg">下一題</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+                <!-- Day 4 Content -->
+                <div id="day4" class="tab-content hidden space-y-8">
+                     <section class="max-w-4xl mx-auto">
+                         <h2 class="text-2xl font-bold text-sky-700 text-center mb-2">第四節：綜合應用挑戰</h2>
+                         <div class="bg-sky-50 p-6 rounded-lg border border-sky-200 space-y-6">
+                             <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">⭐ 核心目標</h3>
+                                <ul class="list-disc list-inside text-slate-700 space-y-1">
+                                    <li>能統整本單元所學，分辨三種主要的比例線段性質。</li>
+                                    <li>能應用於綜合型的基本計算題。</li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">💡 引起動機</h3>
+                                <div class="space-y-4">
+                                    <div class="p-4 bg-white rounded-lg border">
+                                        <b>1. 生活實例 (地圖比例尺):</b>
+                                        <div class="grid md:grid-cols-2 gap-4 items-center mt-2">
+                                            <div>
+                                                <p>地圖上的距離與實際距離就是一種比例關係！設定好比例尺，看看地圖上的長度對應到多遠的距離。</p>
+                                                <label for="d4-map-dist" class="font-medium mt-2 block">輸入地圖上的距離 (公分)</label>
+                                                <input id="d4-map-dist" type="number" value="5" class="w-full mt-1 p-1 border border-slate-300 rounded-md">
+                                            </div>
+                                            <div class="p-4 bg-blue-100 rounded-lg text-center">
+                                                <p class="font-semibold">比例尺 1 : 200,000</p>
+                                                <p class="mt-2">實際距離為：<br><span id="d4-real-dist" class="font-bold text-2xl text-blue-800">10 公里</span></p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="p-4 bg-white rounded-lg border">
+                                        <b>2. 圖表說明 (心智圖):</b>
+                                        <div class="h-64 flex justify-center items-center">
+                                            <div class="mind-map">
+                                                <div class="mind-map-center">比例線段</div>
+                                                <div class="mind-map-line" style="width: 2px; height: 60px; top: -60px; left: 50%; transform: translateX(-50%);"></div>
+                                                <div class="mind-map-node" style="top: -100px; left: 50%; transform: translateX(-50%);">左右比<br>($\overline{AD}:\overline{DB}$)</div>
+                                                <div class="mind-map-line" style="width: 100px; height: 2px; top: 50%; left: -100px; transform: translateY(-50%);"></div>
+                                                <div class="mind-map-node" style="top: 50%; left: -160px; transform: translateY(-50%);">小全比<br>($\overline{AD}:\overline{AB}$)</div>
+                                                <div class="mind-map-line" style="width: 100px; height: 2px; top: 50%; right: -100px; transform: translateY(-50%);"></div>
+                                                <div class="mind-map-node" style="top: 50%; right: -160px; transform: translateY(-50%); width: 140px;">中點一半<br>($\overline{DE}=\frac{1}{2}\overline{BC}$)</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-sky-800 mb-2">🏃 教學活動</h3>
+                                 <div class="space-y-4">
+                                     <div class="p-4 bg-white rounded-lg border">
+                                        <p class="mb-4"><b>1. 梯形挑戰 (互動操作):</b> 遇到梯形問題，畫一條對角線把它切成兩個三角形就搞定！</p>
+                                         <div class="grid md:grid-cols-2 gap-8 items-center">
+                                             <div class="space-y-3">
+                                                <div><label for="d4-ad" class="font-medium">上底 $\overline{AD}$</label><input type="number" id="d4-ad" value="5" class="w-full mt-1 p-1 border border-slate-300 rounded-md"></div>
+                                                <div><label for="d4-bc" class="font-medium">下底 $\overline{BC}$</label><input type="number" id="d4-bc" value="10" class="w-full mt-1 p-1 border border-slate-300 rounded-md"></div>
+                                                 <div><label for="d4-ae" class="font-medium">比例 $\overline{AE}$部分</label><input type="number" id="d4-ae" value="2" class="w-full mt-1 p-1 border border-slate-300 rounded-md"></div>
+                                                <div><label for="d4-eb" class="font-medium">比例 $\overline{EB}$部分</label><input type="number" id="d4-eb" value="3" class="w-full mt-1 p-1 border border-slate-300 rounded-md"></div>
+                                            </div>
+                                             <div>
+                                                <div class="canvas-container"><canvas class="interactive-canvas" id="d4-canvas"></canvas></div>
+                                                <div class="p-2 mt-2 bg-white rounded-lg border border-sky-300 text-center">
+                                                    <p class="text-lg font-semibold">計算出的 $\overline{EF}$ 長度為：<span id="d4-ef-result" class="text-xl font-bold text-red-500">7</span></p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                     </div>
+                                    <div class="mt-4 p-4 bg-amber-100 border-l-4 border-amber-400 rounded-lg">
+                                        <p class="font-bold text-center text-amber-800">總複習密語：「解題先看圖，平行是法寶。問旁邊，用『左右』；問中間，用『小全』；看到『中點』最開心，直接就是『砍一半』！」</p>
+                                    </div>
+                                </div>
+                            </div>
+                         </div>
+                    </section>
+                     <section class="max-w-3xl mx-auto">
+                        <h3 class="font-semibold text-slate-800 text-xl text-center">✍️ 單元例題總複習自我挑戰</h3>
+                         <div class="quiz-container mt-4 bg-slate-50 p-6 rounded-lg border relative">
+                             <div class="hidden">
+                                <div class="quiz-item" data-answer="A" data-translation="<p><b>數學翻譯：</b>使用「左右比」。</p><p>$\overline{AD}:\overline{DB} = 3:6 = 1:2$。</p><p>所以 $\overline{AE}:\overline{EC}$ 也會是 $1:2$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.333,"y":0.333}},{"id":"E","label":"E","pos":{"x":0.667,"y":0.333}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","D"],"text":"3"},{"points":["D","B"],"text":"6"}]}'>
+                                    <p class="font-medium text-lg">1. 【基礎】如圖 $\overline{DE} \parallel \overline{BC}$，$\overline{AD}=3, \overline{DB}=6$。請問 $\overline{AE}:\overline{EC}$ 是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 1:2</p><p>(B) 1:3</p><p>(C) 2:1</p></div>
+                                </div>
+                                <div class="quiz-item" data-answer="B" data-translation="<p><b>數學翻譯：</b>使用「小全比」。</p><p>$\overline{AD}:\overline{AB} = 4:12 = 1:3$。</p><p>所以 $\overline{DE}:\overline{BC}$ 也會是 $1:3$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.333,"y":0.333}},{"id":"E","label":"E","pos":{"x":0.667,"y":0.333}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","D"],"text":"4"},{"points":["A","B"],"text":"12"}]}'>
+                                    <p class="font-medium text-lg">2. 【基礎】如圖 $\overline{DE} \parallel \overline{BC}$，$\overline{AD}=4, \overline{AB}=12$。請問 $\overline{DE}:\overline{BC}$ 是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 1:2</p><p>(B) 1:3</p><p>(C) 2:3</p></div>
+                                </div>
+                                <div class="quiz-item" data-answer="B" data-translation="<p><b>數學翻譯：</b>使用「中點性質」。</p><p>中點連線段的長度是底邊的一半。</p><p>$\overline{DE} = \frac{1}{2}\overline{BC} = \frac{1}{2} \cdot 20 = 10$。</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.25,"y":0.5}},{"id":"E","label":"E","pos":{"x":0.75,"y":0.5}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["B","C"],"text":"20"}]}'>
+                                    <p class="font-medium text-lg">3. 【中點】$\triangle ABC$中，D、E分別是 $\overline{AB}$、$\overline{AC}$ 的中點，若 $\overline{BC}=20$，請問 $\overline{DE}$ 是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 5</p><p>(B) 10</p><p>(C) 20</p></div>
+                                </div>
+                                 <div class="quiz-item" data-answer="B" data-translation="<p><b>數學翻譯：</b>這題課本答案有誤，$\overline{DE}$的長度與$\overline{AC}$無關。此題應為求$\overline{AE}$。$\overline{AD}:\overline{DB} = 2:4 = 1:2$，所以$\overline{AE}:\overline{EC}=1:2$。$\overline{AC} = \overline{AE}+\overline{EC} = 3\overline{AE}=15$，故$\overline{AE}=5$。若題目是要求$\overline{DE}$，則$\overline{AD}:\overline{AB}=2:6=1:3$，所以$\overline{DE}:\overline{BC}=1:3 \Rightarrow \overline{DE}:10=1:3 \Rightarrow \overline{DE} = 10/3$</p>" data-diagram='{"points":[{"id":"A","label":"A","pos":{"x":0.5,"y":0}},{"id":"B","label":"B","pos":{"x":0,"y":1}},{"id":"C","label":"C","pos":{"x":1,"y":1}},{"id":"D","label":"D","pos":{"x":0.333,"y":0.333}},{"id":"E","label":"E","pos":{"x":0.667,"y":0.333}}],"lines":[{"points":["A","B"]},{"points":["A","C"]},{"points":["B","C"]},{"points":["D","E"]}],"labels":[{"points":["A","D"],"text":"2"},{"points":["D","B"],"text":"4"},{"points":["B","C"],"text":"10"},{"points":["A","C"],"text":"15"}]}'>
+                                    <p class="font-medium text-lg">4. 【綜合】如圖，$\overline{DE} \parallel \overline{BC}$，$\overline{AD}=2, \overline{DB}=4, \overline{BC}=10, \overline{AC}=15$。請問 $\overline{DE}$ 長度是多少？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 5</p><p>(B) 10/3</p><p>(C) 5/2</p></div>
+                                </div>
+                                <div class="quiz-item" data-answer="B" data-translation="<p><b>數學翻譯：</b>這是一個相似三角形的應用。令大樓高為h，你和竿子形成小三角形，你和樓頂形成大三角形。</p><p>$(\text{竿高}):(\text{人到竿距}) = (\text{樓高}):(\text{人到樓距})$</p><p>$2:2 = h:(2+100)$</p><p>$2h = 2 \cdot 102 \Rightarrow h=102$</p>" data-diagram='{"points":[{"id":"A","label":"樓頂","pos":{"x":0.1,"y":0.1},"labelOffset":{"x":-40,"y":-5}},{"id":"B","label":"樓底","pos":{"x":0.1,"y":0.9}},{"id":"C","label":"人眼","pos":{"x":0.9,"y":0.9},"labelOffset":{"x":5,"y":15}},{"id":"D","label":"竿頂","pos":{"x":0.8,"y":0.8},"labelOffset":{"x":-25,"y":-15}},{"id":"E","label":"竿底","pos":{"x":0.8,"y":0.9}}],"lines":[{"points":["A","B"]},{"points":["B","C"]},{"points":["A","C"]},{"points":["D","E"]}],"labels":[{"points":["B","E"],"text":"100m"},{"points":["E","C"],"text":"2m", "labelOffset":{"y":10}},{"points":["D","E"],"text":"2m", "labelOffset":{"x":-15}}]}'>
+                                    <p class="font-medium text-lg">5. 生活題：你想測量大樓高度，在大樓前100公尺處立一根2公尺的竿子，然後你再後退2公尺，剛好你的視線可以從地面通過竿頂到達樓頂。請問大樓高度是多少公尺？</p>
+                                    <div class="text-base mt-4 space-y-2"><p>(A) 100</p><p>(B) 102</p><p>(C) 104</p></div>
+                                </div>
+                            </div>
+                             <div class="quiz-active-area"></div>
+                             <div class="mt-6 flex items-center justify-between">
+                                <button class="quiz-prev-btn bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 px-4 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed">上一題</button>
+                                <div class="quiz-counter text-sm font-medium text-slate-600"></div>
+                                <button class="quiz-next-btn bg-sky-500 hover:bg-sky-600 text-white font-bold py-2 px-4 rounded-lg">下一題</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="bg-slate-900 text-slate-300 text-center py-4 mt-8">
+        <p>版本：114康軒三上</p>
+    </footer>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const katexOptions = {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false},
+            ],
+            throwOnError: false
+        };
+
+        function renderMath(element) {
+            if (window.renderMathInElement) {
+                renderMathInElement(element || document.body, katexOptions);
+            }
+        }
+
+        const tabs = document.querySelectorAll('.tab-btn');
+        const tabContents = document.querySelectorAll('.tab-content');
+        const lessonTitleEl = document.getElementById('lesson-title');
+
+        const tabLogic = () => {
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    lessonTitleEl.textContent = tab.dataset.title || '';
+                    renderMath(lessonTitleEl);
+                    tabContents.forEach(content => content.classList.add('hidden'));
+                    const targetContent = document.getElementById(tab.dataset.tab);
+                    if (targetContent) {
+                        targetContent.classList.remove('hidden');
+                        renderMath(targetContent);
+                        const firstInteractiveElement = targetContent.querySelector('input[type=number], input[type=range]');
+                        if(firstInteractiveElement) {
+                             const event = new Event('input', { bubbles: true });
+                             firstInteractiveElement.dispatchEvent(event);
+                        }
+                    }
+                });
+            });
+            const initialTab = document.querySelector('.tab-btn.active');
+            if (initialTab) {
+                lessonTitleEl.textContent = initialTab.dataset.title || '';
+            }
+        };
+
+        const initializeAllQuizzes = () => {
+            document.querySelectorAll('.quiz-container').forEach(container => {
+                const questions = Array.from(container.querySelectorAll('.quiz-item'));
+                const quizActiveArea = container.querySelector('.quiz-active-area');
+                if (!quizActiveArea) return;
+
+                const prevBtn = container.querySelector('.quiz-prev-btn');
+                const nextBtn = container.querySelector('.quiz-next-btn');
+                const counterEl = container.querySelector('.quiz-counter');
+                let currentIndex = 0;
+
+                if (questions.length === 0) return;
+                
+                const showQuestion = (index) => {
+                    const currentQuestionData = questions[index];
+                    quizActiveArea.innerHTML = '';
+                    
+                    const diagramDataStr = currentQuestionData.dataset.diagram;
+                    let diagramHTML = '';
+                    if (diagramDataStr) {
+                        const canvasId = `quiz-canvas-${Math.random().toString(36).substring(2, 9)}`;
+                        diagramHTML = `<div class="quiz-diagram-container canvas-container aspect-[4/3] mb-4"><canvas id="${canvasId}"></canvas></div>`;
+                    }
+
+                    const questionTextEl = currentQuestionData.querySelector('p');
+                    const optionsEl = currentQuestionData.querySelector('.text-base');
+                    
+                    const newContent = document.createElement('div');
+                    newContent.classList.add('quiz-item-content');
+                    newContent.innerHTML = `
+                        ${diagramHTML}
+                        <div class="text-left">
+                            <p class="font-medium text-lg">${questionTextEl.innerHTML}</p>
+                            <div class="text-base mt-4 space-y-2">${optionsEl.innerHTML}</div>
+                        </div>
+                        <div class="flex items-center space-x-2 mt-4 max-w-sm mx-auto">
+                            <input type="text" placeholder="輸入 A, B, 或 C" class="w-full border border-slate-300 rounded-md px-3 py-2 text-base">
+                            <button class="check-btn bg-sky-500 text-white px-4 py-2 rounded-md hover:bg-sky-600 text-sm shrink-0">檢查</button>
+                            <span class="feedback text-2xl"></span>
+                        </div>
+                        <div class="translation-box hidden mt-4 p-3 rounded text-base text-left"></div>
+                    `;
+                    quizActiveArea.appendChild(newContent);
+                    renderMath(newContent);
+
+                    if (diagramDataStr) {
+                         setTimeout(() => {
+                            try {
+                                const diagramData = JSON.parse(diagramDataStr);
+                                const canvasEl = newContent.querySelector('canvas');
+                                if(canvasEl) {
+                                   drawGeometricFigure(canvasEl, diagramData);
+                                }
+                            } catch (e) {
+                                console.error("Failed to parse or draw diagram:", e);
+                            }
+                        }, 0);
+                    }
+
+                    const input = newContent.querySelector('input');
+                    const btn = newContent.querySelector('.check-btn');
+                    const feedback = newContent.querySelector('.feedback');
+                    const translationBox = newContent.querySelector('.translation-box');
+                    
+                    const checkAnswer = () => {
+                        const userAnswer = input.value.trim().toUpperCase();
+                        const isCorrect = userAnswer === currentQuestionData.dataset.answer.toUpperCase();
+                        feedback.textContent = isCorrect ? '✅' : '❌';
+                        if (translationBox) {
+                            translationBox.innerHTML = currentQuestionData.dataset.translation;
+                            translationBox.classList.remove('hidden');
+                            translationBox.className = `translation-box mt-4 p-3 rounded text-base text-left ${isCorrect ? 'bg-green-100 border border-green-300 text-green-800' : 'bg-red-100 border border-red-300 text-red-800'}`;
+                            renderMath(translationBox);
+                        }
+                    };
+                    btn.addEventListener('click', checkAnswer);
+                    input.addEventListener('keyup', e => { if (e.key === 'Enter') checkAnswer(); });
+
+                    counterEl.textContent = `第 ${index + 1} / ${questions.length} 題`;
+                    prevBtn.classList.toggle('hidden', index === 0);
+                    nextBtn.classList.toggle('hidden', index === questions.length - 1);
+                };
+
+                nextBtn.addEventListener('click', () => {
+                    if (currentIndex < questions.length - 1) { currentIndex++; showQuestion(currentIndex); }
+                });
+
+                prevBtn.addEventListener('click', () => {
+                    if (currentIndex > 0) { currentIndex--; showQuestion(currentIndex); }
+                });
+                
+                showQuestion(0);
+            });
+        };
+        
+        const initializeAllFillInQuizzes = () => {
+            document.querySelectorAll('.diff-quiz').forEach(container => {
+                const checkBtn = container.querySelector('.check-fill-in-btn');
+                const input = container.querySelector('.fill-in-input');
+                const feedback = container.querySelector('.fill-in-feedback');
+                const translationBox = container.querySelector('.translation-box');
+
+                if (!checkBtn) return;
+                
+                checkBtn.addEventListener('click', () => {
+                    const isCorrect = input.value.trim() === input.dataset.answer;
+                    feedback.textContent = isCorrect ? '✅' : '❌';
+                    if (translationBox && container.dataset.translation) {
+                        translationBox.innerHTML = container.dataset.translation;
+                        translationBox.classList.remove('hidden');
+                        translationBox.className = `translation-box mt-2 p-2 rounded text-sm ${isCorrect ? 'bg-green-100 border border-green-300 text-green-800' : 'bg-red-100 border border-red-300 text-red-800'}`;
+                        renderMath(translationBox);
+                    }
+                });
+            });
+        };
+
+        const initializeActivityAndLevelTabs = () => {
+            document.querySelectorAll('.interactive-activity-container').forEach(container => {
+                const levelTabs = container.querySelectorAll('.level-tab');
+                const levelContents = container.querySelectorAll('.level-content');
+                levelTabs.forEach(tab => {
+                    tab.addEventListener('click', () => {
+                       levelTabs.forEach(t => t.classList.remove('active'));
+                       tab.classList.add('active');
+                       levelContents.forEach(c => c.classList.add('hidden'));
+                       const targetContent = container.querySelector(`#${tab.dataset.level}`);
+                       if(targetContent) targetContent.classList.remove('hidden');
+                    });
+                });
+            });
+        };
+
+        function drawGeometricFigure(canvas, jsonData) {
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const w = canvas.parentElement.clientWidth;
+            const h = canvas.parentElement.clientHeight;
+            canvas.width = w;
+            canvas.height = h;
+            ctx.clearRect(0, 0, w, h);
+            ctx.font = '14px Noto Sans TC';
+
+            const coords = {};
+            const margin = 40;
+
+            jsonData.points.forEach(p => {
+                 coords[p.id] = {
+                    x: p.pos.x * (w - 2 * margin) + margin,
+                    y: p.pos.y * (h - 2 * margin) + margin
+                };
+            });
+            
+            if (jsonData.fills) {
+                jsonData.fills.forEach(fill => {
+                    ctx.fillStyle = fill.color;
+                    ctx.beginPath();
+                    const startPoint = coords[fill.points[0]];
+                    ctx.moveTo(startPoint.x, startPoint.y);
+                    for (let i = 1; i < fill.points.length; i++) {
+                        const point = coords[fill.points[i]];
+                        ctx.lineTo(point.x, point.y);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                });
+            }
+
+
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            jsonData.lines.forEach(line => {
+                const p1 = coords[line.points[0]];
+                const p2 = coords[line.points[1]];
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+            });
+            
+            if(jsonData.diagonal) {
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([5, 5]);
+                const p1 = coords[jsonData.diagonal[0]];
+                const p2 = coords[jsonData.diagonal[1]];
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            ctx.fillStyle = '#0f172a';
+            jsonData.points.forEach(p => {
+                const pos = coords[p.id];
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, 4, 0, 2 * Math.PI);
+                ctx.fill();
+                const offsetX = p.labelOffset ? p.labelOffset.x : -20;
+                const offsetY = p.labelOffset ? p.labelOffset.y : -5;
+                ctx.fillText(p.label, pos.x + offsetX, pos.y + offsetY);
+            });
+            
+            ctx.fillStyle = '#be123c';
+            ctx.font = 'bold 14px Noto Sans TC';
+            jsonData.labels.forEach(label => {
+                const p1 = coords[label.points[0]];
+                const p2 = coords[label.points[1]];
+                const midX = (p1.x + p2.x) / 2;
+                const midY = (p1.y + p2.y) / 2;
+                ctx.save();
+                const offsetX = label.labelOffset ? label.labelOffset.x : 0;
+                const offsetY = label.labelOffset ? label.labelOffset.y : 0;
+                ctx.translate(midX + offsetX, midY + offsetY);
+
+                if (p2.x !== p1.x) {
+                   ctx.rotate(Math.atan((p2.y - p1.y) / (p2.x - p1.x)));
+                } else {
+                   ctx.rotate(Math.PI / 2);
+                }
+                ctx.fillStyle = label.color || '#be123c';
+                ctx.fillText(label.text, -10, -8);
+                ctx.restore();
+            });
+        }
+        
+        function drawCake(cakeCanvas, cakeSlider, cakeRatio) {
+            const w = cakeCanvas.parentElement.clientWidth;
+            const h = cakeCanvas.parentElement.clientHeight;
+            cakeCanvas.width = w;
+            cakeCanvas.height = h;
+            const cakeCtx = cakeCanvas.getContext('2d');
+            const cutPercent = cakeSlider.value / 100;
+
+            const points = { top: { x: w / 2, y: 10 }, left: { x: 10, y: h - 30 }, right: { x: w - 10, y: h - 30 } };
+            const cutPoint = { x: points.left.x + (points.right.x - points.left.x) * cutPercent, y: h - 30 };
+            
+            cakeCtx.clearRect(0, 0, w, h);
+            cakeCtx.fillStyle = '#fde68a';
+            cakeCtx.beginPath();
+            cakeCtx.moveTo(points.top.x, points.top.y);
+            cakeCtx.lineTo(points.left.x, points.left.y);
+            cakeCtx.lineTo(cutPoint.x, cutPoint.y);
+            cakeCtx.closePath();
+            cakeCtx.fill();
+
+            cakeCtx.fillStyle = '#fcd34d';
+            cakeCtx.beginPath();
+            cakeCtx.moveTo(points.top.x, points.top.y);
+            cakeCtx.lineTo(points.right.x, points.right.y);
+            cakeCtx.lineTo(cutPoint.x, cutPoint.y);
+            cakeCtx.closePath();
+            cakeCtx.fill();
+
+            cakeCtx.font = '12px Noto Sans TC';
+            cakeCtx.fillStyle = '#4b5563';
+            cakeCtx.textAlign = 'center';
+            const leftMid = (points.left.x + cutPoint.x) / 2;
+            const rightMid = (cutPoint.x + points.right.x) / 2;
+            cakeCtx.fillText('弟弟的底邊', leftMid, h - 10);
+            cakeCtx.fillText('哥哥的底邊', rightMid, h - 10);
+
+            const leftRatio = cutPercent;
+            const rightRatio = 1 - cutPercent;
+            cakeRatio.textContent = `弟弟底邊 : 哥哥底邊 = ${leftRatio.toFixed(2)} : ${rightRatio.toFixed(2)}`;
+        }
+
+        function setupDay1() {
+            const container = document.getElementById('day1');
+            const adInput = container.querySelector('#d1-ad');
+            const dbInput = container.querySelector('#d1-db');
+            const aeInput = container.querySelector('#d1-ae');
+            const ecResult = container.querySelector('#d1-ec-result');
+            const fieldSlider = container.querySelector('#d1-field-slider');
+            const adRatioVal = container.querySelector('#d1-ad-ratio-val');
+            const dbRatioVal = container.querySelector('#d1-db-ratio-val');
+            
+            const cakeSlider = container.querySelector('#d1-cake-slider');
+            const cakeRatio = container.querySelector('#d1-cake-ratio');
+            const cakeCanvasContainer = container.querySelector('#d1-cake-canvas-container');
+            const cakeCanvas = document.createElement('canvas');
+            cakeCanvasContainer.appendChild(cakeCanvas);
+
+            const fieldCanvasContainer = container.querySelector('#d1-field-canvas-container');
+            const fieldCanvas = document.createElement('canvas');
+            fieldCanvasContainer.appendChild(fieldCanvas);
+            fieldCanvas.id = 'd1-field-canvas';
+            
+            function drawFieldTriangle(){
+                const ad = parseFloat(fieldSlider.value);
+                const ab = 8;
+                const db = ab - ad;
+                const d_ratio = ad / ab;
+
+                adRatioVal.textContent = ad;
+                dbRatioVal.textContent = db;
+
+                const jsonData = {
+                    points: [ 
+                        { id: "C", label: "C", pos: {x: 0.5, y: 0.1}},
+                        { id: "A", label: "A", pos: {x: 0.1, y: 0.9}},
+                        { id: "B", label: "B", pos: {x: 0.9, y: 0.9}},
+                        { id: "D", label: "D", pos: {x: 0.1 + (0.9 - 0.1) * d_ratio, y: 0.9}}
+                    ],
+                    lines: [ { points: ["A", "B"] }, { points: ["A", "C"] }, { points: ["B", "C"] }, { points: ["C", "D"] } ],
+                    fills: [
+                        { points: ["A", "D", "C"], color: "rgba(107, 114, 128, 0.2)"},
+                        { points: ["D", "B", "C"], color: "rgba(59, 130, 246, 0.2)"},
+                    ],
+                    labels: [ { points: ["A","D"], text: ad }, { points: ["D","B"], text: db } ]
+                };
+                drawGeometricFigure(fieldCanvas, jsonData);
+            }
+
+            function updateCanvas() {
+                const ad = parseFloat(adInput.value) || 1;
+                const db = parseFloat(dbInput.value) || 1;
+                const ae = parseFloat(aeInput.value) || 1;
+                const ec = (ad !== 0) ? (db / ad) * ae : 0;
+
+                ecResult.textContent = ec.toFixed(2);
+                
+                const ab = ad + db;
+                const d_y = (ab > 0) ? ad / ab : 0;
+
+                const jsonData = {
+                    points: [ { id: "A", label: "A", pos: {x: 0.5, y: 0}}, { id: "B", label: "B", pos: {x: 0, y: 1}}, { id: "C", label: "C", pos: {x: 1, y: 1}}, { id: "D", label: "D", pos: {x: 0.5 - d_y*0.5, y: d_y}}, { id: "E", label: "E", pos: {x: 0.5 + d_y*0.5, y: d_y}} ],
+                    lines: [ { points: ["A", "B"] }, { points: ["A", "C"] }, { points: ["B", "C"] }, { points: ["D", "E"] } ],
+                    labels: [ { points: ["A","D"], text: ad }, { points: ["D","B"], text: db }, { points: ["A","E"], text: ae }, { points: ["E","C"], text: ec.toFixed(2) } ]
+                };
+                drawGeometricFigure(document.getElementById('d1-canvas'), jsonData);
+            }
+            container.addEventListener('input', (e) => {
+                if(e.target.closest('.quiz-container')) return;
+                if(e.target.id === 'd1-field-slider') {
+                    drawFieldTriangle();
+                } else if (e.target.id === 'd1-cake-slider') {
+                    drawCake(cakeCanvas, cakeSlider, cakeRatio);
+                }
+                else {
+                    updateCanvas();
+                }
+            });
+            updateCanvas();
+            drawCake(cakeCanvas, cakeSlider, cakeRatio);
+            drawFieldTriangle();
+        }
+
+        function setupDay2() {
+            const container = document.getElementById('day2');
+            const adInput = container.querySelector('#d2-ad');
+            const dbInput = container.querySelector('#d2-db');
+            const bcInput = container.querySelector('#d2-bc');
+            const deResult = container.querySelector('#d2-de-result');
+            const shadowSlider = container.querySelector('#d2-shadow-slider');
+            const handEl = container.querySelector('#d2-hand');
+            const shadowEl = container.querySelector('#d2-shadow');
+
+            shadowSlider.addEventListener('input', () => {
+                const val = shadowSlider.value;
+                const scale = val / 100;
+                handEl.style.transform = `scale(${1 + (scale - 1) * 0.2}) translateX(${(scale-1)*20}px)`;
+                shadowEl.style.transform = `scale(${scale})`;
+            });
+
+            function update() {
+                const ad = parseFloat(adInput.value) || 1;
+                const db = parseFloat(dbInput.value) || 1;
+                const bc = parseFloat(bcInput.value) || 1;
+                const ab = ad + db;
+                const de = (ab > 0) ? (ad / ab) * bc : 0;
+                deResult.textContent = de.toFixed(2);
+                const d_y = (ab > 0) ? ad / ab : 0;
+                const jsonData = {
+                    points: [ { id: "A", label: "A", pos: {x: 0.5, y: 0}}, { id: "B", label: "B", pos: {x: 0, y: 1}}, { id: "C", label: "C", pos: {x: 1, y: 1}}, { id: "D", label: "D", pos: {x: 0.5 - d_y*0.5, y: d_y}}, { id: "E", label: "E", pos: {x: 0.5 + d_y*0.5, y: d_y}} ],
+                    lines: [ { points: ["A", "B"] }, { points: ["A", "C"] }, { points: ["B", "C"] }, { points: ["D", "E"] } ],
+                    labels: [ { points: ["A","D"], text: ad }, { points: ["D","B"], text: db }, { points: ["B","C"], text: bc, color: '#1d4ed8' }, { points: ["D","E"], text: de.toFixed(2), color: '#1d4ed8' } ]
+                };
+                drawGeometricFigure(document.getElementById('d2-canvas'), jsonData);
+            }
+            container.addEventListener('input', update);
+            update();
+        }
+
+        function setupDay3() {
+             const container = document.getElementById('day3');
+             const bcSlider = container.querySelector('#d3-bc');
+             const bcVal = container.querySelector('#d3-bc-val');
+             const deResult = container.querySelector('#d3-de-result');
+             function update(){
+                const bc = parseFloat(bcSlider.value);
+                const de = bc / 2;
+                bcVal.textContent = bc;
+                deResult.textContent = de;
+                const jsonData = {
+                    points: [ { id: "A", label: "A", pos: {x: 0.5, y: 0}}, { id: "B", label: "B", pos: {x: 0, y: 1}}, { id: "C", label: "C", pos: {x: 1, y: 1}}, { id: "D", label: "D (中點)", pos: {x: 0.25, y: 0.5}}, { id: "E", label: "E (中點)", pos: {x: 0.75, y: 0.5}} ],
+                    lines: [ { points: ["A", "B"] }, { points: ["A", "C"] }, { points: ["B", "C"] }, { points: ["D", "E"] } ],
+                    labels: [ { points: ["B","C"], text: bc, color: '#1d4ed8' }, { points: ["D","E"], text: de, color: '#1d4ed8' } ]
+                };
+                drawGeometricFigure(document.getElementById('d3-canvas'), jsonData);
+             }
+             container.addEventListener('input', update);
+             update();
+        }
+
+        function setupDay4() {
+            const container = document.getElementById('day4');
+            const adInput = container.querySelector('#d4-ad');
+            const bcInput = container.querySelector('#d4-bc');
+            const aeInput = container.querySelector('#d4-ae');
+            const ebInput = container.querySelector('#d4-eb');
+            const efResult = container.querySelector('#d4-ef-result');
+            const mapDistInput = container.querySelector('#d4-map-dist');
+            const realDistEl = container.querySelector('#d4-real-dist');
+
+            mapDistInput.addEventListener('input', () => {
+                const mapDist = parseFloat(mapDistInput.value) || 0;
+                const scale = 200000;
+                const realDistCm = mapDist * scale;
+                const realDistKm = realDistCm / 100000;
+                realDistEl.textContent = `${realDistKm.toLocaleString()} 公里`;
+            });
+
+
+            function update() {
+                const ad = parseFloat(adInput.value) || 0;
+                const bc = parseFloat(bcInput.value) || 0;
+                const ae_ratio = parseFloat(aeInput.value) || 1;
+                const eb_ratio = parseFloat(ebInput.value) || 1;
+
+                const total_ratio = ae_ratio + eb_ratio;
+                const eg = (total_ratio > 0) ? (ae_ratio / total_ratio) * bc : 0;
+                const gf = (total_ratio > 0) ? (eb_ratio / total_ratio) * ad : 0;
+                const ef = eg + gf;
+                efResult.textContent = ef.toFixed(2);
+                
+                const e_y = (total_ratio > 0) ? ae_ratio / total_ratio : 0;
+
+                const jsonData = {
+                    points: [ { id: "A", label: "A", pos: {x: 0.3, y: 0}}, { id: "D", label: "D", pos: {x: 0.7, y: 0}}, { id: "B", label: "B", pos: {x: 0, y: 1}}, { id: "C", label: "C", pos: {x: 1, y: 1}}, { id: "E", label: "E", pos: {x: (1-e_y)*0.3, y: e_y}}, { id: "F", label: "F", pos: {x: 1 - (1-e_y)*0.3, y: e_y}} ],
+                    lines: [ { points: ["A", "B"] }, { points: ["D", "C"] }, { points: ["A", "D"] }, { points: ["B", "C"] }, { points: ["E", "F"] } ],
+                    diagonal: ["A", "C"],
+                    labels: [ { points: ["A","D"], text: ad, color: '#1d4ed8' }, { points: ["B","C"], text: bc, color: '#1d4ed8' }, { points: ["E","F"], text: ef.toFixed(2), color: '#d946ef' }, { points: ["A","E"], text: `${ae_ratio}份` }, { points: ["E","B"], text: `${eb_ratio}份` } ]
+                };
+                drawGeometricFigure(document.getElementById('d4-canvas'), jsonData);
+            }
+            container.addEventListener('input', (e) => {
+                 if(!e.target.closest('.quiz-container') && e.target.id !== 'd4-map-dist') {
+                    update();
+                 }
+            });
+            update();
+        }
+
+        tabLogic();
+        initializeAllQuizzes();
+        initializeAllFillInQuizzes();
+        initializeActivityAndLevelTabs();
+        setupDay1();
+        setupDay2();
+        setupDay3();
+        setupDay4();
+        
+        renderMath(document.body);
+
+        const initialTabContent = document.querySelector('#day1');
+        if (initialTabContent) {
+            const firstInput = initialTabContent.querySelector('input[type=number], input[type=range]');
+            if (firstInput) {
+                const event = new Event('input', { bubbles: true });
+                firstInput.dispatchEvent(event);
+            }
+        }
+    });
+    </script>
+</body>
+</html>
+
